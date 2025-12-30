@@ -1,0 +1,53 @@
+name: Deploy Testing
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+jobs:
+  build-image:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set Commit ID
+        run: echo "COMMIT_ID=$(echo ${{ github.sha }} | tail -c 11)" >> $GITHUB_ENV
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push Docker image to ECR
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.testing
+          push: true
+          tags: ${{ steps.login-ecr.outputs.registry }}/event-manager/event-manager-testing:${{ env.COMMIT_ID }}
+
+  deploy:
+    needs: [build-image]
+    name: Deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set Commit ID
+        run: echo "COMMIT_ID=$(echo ${{ github.sha }} | tail -c 11)" >> $GITHUB_ENV
+
+      - name: Deploy on EC2 instance
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ secrets.SERVER_ADDRESS }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          script: |
+            sudo /deploy-testing.sh -t ${{ env.COMMIT_ID }} -a event-manager

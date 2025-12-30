@@ -1,0 +1,37 @@
+networks:
+  nginx-proxy:
+
+services:
+  event-graphql:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: event_graphql
+    # command: pnpm run start:dev
+    restart: unless-stopped
+    environment:
+      - DOCKER_ENV=true
+    volumes:
+      - .:/app
+      - /app/node_modules
+    expose:
+      - "2510"
+    networks:
+      - nginx-proxy
+  
+
+  event-redis:
+    image: redis:7.2-alpine
+    container_name: event-redis
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    ports:
+      - 6379:6379
+    volumes:
+      - ./docker-files/redis:/data
+    networks:
+      - nginx-proxy
