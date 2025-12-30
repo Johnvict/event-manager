@@ -142,7 +142,7 @@ export class InvitationResolver {
   resend(@Args() paginateInput: PaginateInput) {
     return this.invitationService.resend(paginateInput);
   }
- 
+
   @UseGuards(JwtAuthGuard, Role(Roles.SUPER_ADMIN))
   @Mutation(() => OkayResponse, {
     name: 'sendThankYouMail',

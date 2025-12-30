@@ -192,7 +192,7 @@ export class InvitationService {
     const { items: guests } = await this.guestService.fetch(paginateInput);
     const intendedUpdates: Record<string, unknown>[] = [];
     const sentTo: Record<string, unknown>[] = [];
-    let totalSent = 0;
+    const totalSent = 0;
     const processor = new DelayedProcessor(this.logger);
     processor.process(
       guests.map((guest, index) => ({
